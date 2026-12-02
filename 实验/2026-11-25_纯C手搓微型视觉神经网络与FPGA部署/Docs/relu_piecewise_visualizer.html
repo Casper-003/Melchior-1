@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2层 ReLU 分段线性逼近交互实验板</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --fg: #0f172a;
+      --muted: #64748b;
+      --border: #cbd5e1;
+      --card-border: #e2e8f0;
+      --primary: #2563eb;
+      --primary-fg: #ffffff;
+      --secondary: #f1f5f9;
+      --secondary-fg: #0f172a;
+      --accent: #dbeafe;
+      --c1: #2563eb;
+      --c2: #059669;
+      --c3: #d97706;
+      --c4: #dc2626;
+      --c5: #7c3aed;
+      --c6: #0891b2;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0b1120;
+        --card: #111827;
+        --fg: #e5e7eb;
+        --muted: #9ca3af;
+        --border: #374151;
+        --card-border: #1f2937;
+        --primary: #3b82f6;
+        --primary-fg: #ffffff;
+        --secondary: #1f2937;
+        --secondary-fg: #e5e7eb;
+        --accent: #1e3a8a;
+        --c1: #60a5fa;
+        --c2: #34d399;
+        --c3: #fbbf24;
+        --c4: #f87171;
+        --c5: #a78bfa;
+        --c6: #22d3ee;
+      }
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 20px 16px;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Microsoft YaHei", sans-serif;
+      font-size: 13px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 10px;
+      padding: 16px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+    }
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--card-border);
+    }
+    .title {
+      font-size: 16px;
+      font-weight: 600;
+      margin: 0;
+    }
+    .subtitle {
+      font-size: 12px;
+      color: var(--muted);
+      margin: 2px 0 0;
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--card-border);
+    }
+    .btn-group {
+      display: inline-flex;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    .btn-group button {
+      border: none;
+      border-radius: 0;
+    }
+    .btn-group button + button {
+      border-left: 1px solid var(--border);
+    }
+    .row-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    button {
+      font-family: inherit;
+      font-size: 12px;
+      padding: 6px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--secondary);
+      color: var(--secondary-fg);
+      cursor: pointer;
+      transition: opacity 0.15s ease, background-color 0.15s ease;
+    }
+    button:hover { opacity: 0.88; }
+    button.primary {
+      background: var(--primary);
+      color: var(--primary-fg);
+      border-color: var(--primary);
+      font-weight: 600;
+    }
+    button.accent {
+      background: var(--accent);
+      border-color: var(--primary);
+      color: var(--fg);
+      font-weight: 600;
+    }
+    .main-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 760px) {
+      .main-grid { grid-template-columns: 1fr; }
+    }
+    .canvas-wrap {
+      width: 100%;
+      height: 360px;
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+      overflow: hidden;
+      background: var(--card);
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 14px;
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .swatch-dash {
+      width: 14px;
+      border-top: 2px dashed var(--muted);
+    }
+    .swatch-solid {
+      width: 14px;
+      border-top: 3px solid var(--primary);
+    }
+    .swatch-ramp {
+      width: 14px;
+      border-top: 2px solid var(--c1);
+    }
+    .swatch-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--c1);
+    }
+    .panel {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .stats {
+      display: flex;
+      justify-content: space-between;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+      padding: 6px 8px;
+      border-radius: 6px;
+      background: var(--secondary);
+    }
+    .slider-block {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+    }
+    .slider-label { color: var(--muted); }
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+    .tab-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 6px 4px;
+      background: var(--card);
+      color: var(--muted);
+    }
+    .tab-btn.selected {
+      border-color: var(--primary);
+      background: var(--accent);
+      color: var(--fg);
+      font-weight: 600;
+    }
+    .tab-btn.dimmed { opacity: 0.52; }
+    .tab-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .divider {
+      border-top: 1px solid var(--card-border);
+      padding-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .formula-box {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      background: var(--secondary);
+      border: 1px solid var(--card-border);
+      border-radius: 6px;
+      padding: 8px 10px;
+      line-height: 1.45;
+    }
+    .formula-sub { color: var(--muted); }
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--muted);
+      cursor: pointer;
+      user-select: none;
+    }
+    .checkbox-row input { accent-color: var(--primary); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div>
+        <h1 class="title">2 层 ReLU 神经网络：分段线性逼近交互实验板</h1>
+        <p class="subtitle">6 个隐藏神经元（员工）+ 1 个输出神经元（包工头），离线独立运行，支持直接观察拐点 (-b1/w1) 与实时梯度下降</p>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <div class="row-wrap">
+        <div class="btn-group">
+          <button id="btnTargetQuad" type="button">抛物线 y=x²</button>
+          <button id="btnTargetSin" type="button">正弦 y=sin(πx)</button>
+        </div>
+        <button id="btnRelu" type="button">ReLU: 开</button>
+      </div>
+      <div class="row-wrap">
+        <button id="btnPresetV" type="button">2人拼V</button>
+        <button id="btnPresetU" type="button">4人掰U</button>
+        <button id="btnReset" type="button">重置乱猜</button>
+        <button id="btnTrain" type="button" class="primary">自动训练</button>
+      </div>
+    </div>
+
+    <div class="main-grid">
+      <div>
+        <div id="canvasWrap" class="canvas-wrap">
+          <canvas id="plot"></canvas>
+        </div>
+        <div class="legend">
+          <span class="legend-item"><span class="swatch-dash"></span>目标曲线（空心圆为 9 个训练样本）</span>
+          <span class="legend-item"><span class="swatch-solid"></span>汇总输出 y_pred</span>
+          <span class="legend-item"><span class="swatch-ramp"></span>各员工 w2·h</span>
+          <span class="legend-item"><span class="swatch-dot"></span>x 轴拐点 (-b1/w1)</span>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="stats">
+          <span>轮次: <strong id="statEpoch">0</strong></span>
+          <span>均方误差: <strong id="statMse">0.0000</strong></span>
+        </div>
+
+        <label class="slider-block">
+          <span class="slider-head">
+            <span class="slider-label">包工头总偏置 b2</span>
+            <span id="valB2" class="mono">0.10</span>
+          </span>
+          <input id="sliderB2" type="range" min="-1.5" max="1.5" step="0.05" value="0.1" />
+        </label>
+
+        <div id="neuronTabs" class="tabs"></div>
+
+        <div class="divider">
+          <label class="slider-block">
+            <span class="slider-head">
+              <span class="slider-label">斜率/朝向 w1</span>
+              <span id="valW1" class="mono">0.00</span>
+            </span>
+            <input id="sliderW1" type="range" min="-3.0" max="3.0" step="0.05" value="0" />
+          </label>
+
+          <label class="slider-block">
+            <span class="slider-head">
+              <span class="slider-label">偏置 b1</span>
+              <span id="valB1" class="mono">0.00</span>
+            </span>
+            <input id="sliderB1" type="range" min="-2.0" max="2.0" step="0.05" value="0" />
+          </label>
+
+          <label class="slider-block">
+            <span class="slider-head">
+              <span class="slider-label">包工头权重 w2</span>
+              <span id="valW2" class="mono">0.00</span>
+            </span>
+            <input id="sliderW2" type="range" min="-3.0" max="3.0" step="0.05" value="0" />
+          </label>
+
+          <div class="formula-box">
+            <div id="formulaLine1">z = 0.00·x + 0.00</div>
+            <div id="formulaLine2" class="formula-sub">拐点 x = 0.00</div>
+          </div>
+
+          <label class="checkbox-row">
+            <input id="chkShowAll" type="checkbox" checked />
+            <span>显示全部员工折线</span>
+          </label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const XS = [-1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1];
+      const N = 6;
+      const X_MIN = -1.15, X_MAX = 1.15;
+      const Y_MIN = -1.35, Y_MAX = 1.35;
+
+      const state = {
+        targetMode: 'quad',
+        useRelu: true,
+        showAllRamps: true,
+        selected: 0,
+        epoch: 0,
+        training: false,
+        rafId: null,
+        w1: [-0.9, -0.6, -0.3, 0.3, 0.6, 0.9],
+        b1: [-0.35, -0.1, 0.2, 0.2, -0.1, -0.35],
+        w2: [0.4, -0.3, 0.5, -0.4, 0.3, 0.5],
+        b2: 0.1
+      };
+
+      const canvas = document.getElementById('plot');
+      const canvasWrap = document.getElementById('canvasWrap');
+      const ctx = canvas.getContext('2d');
+
+      const btnTargetQuad = document.getElementById('btnTargetQuad');
+      const btnTargetSin = document.getElementById('btnTargetSin');
+      const btnRelu = document.getElementById('btnRelu');
+      const btnPresetV = document.getElementById('btnPresetV');
+      const btnPresetU = document.getElementById('btnPresetU');
+      const btnReset = document.getElementById('btnReset');
+      const btnTrain = document.getElementById('btnTrain');
+
+      const statEpoch = document.getElementById('statEpoch');
+      const statMse = document.getElementById('statMse');
+      const sliderB2 = document.getElementById('sliderB2');
+      const valB2 = document.getElementById('valB2');
+      const neuronTabs = document.getElementById('neuronTabs');
+
+      const sliderW1 = document.getElementById('sliderW1');
+      const sliderB1 = document.getElementById('sliderB1');
+      const sliderW2 = document.getElementById('sliderW2');
+      const valW1 = document.getElementById('valW1');
+      const valB1 = document.getElementById('valB1');
+      const valW2 = document.getElementById('valW2');
+      const formulaLine1 = document.getElementById('formulaLine1');
+      const formulaLine2 = document.getElementById('formulaLine2');
+      const chkShowAll = document.getElementById('chkShowAll');
+
+      const chartVars = ['--c1', '--c2', '--c3', '--c4', '--c5', '--c6'];
+
+      function cssVar(name) {
+        return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+      }
+
+      function getPalette() {
+        return {
+          fg: cssVar('--fg'),
+          muted: cssVar('--muted'),
+          cardBorder: cssVar('--card-border'),
+          card: cssVar('--card'),
+          primary: cssVar('--primary'),
+          charts: chartVars.map(cssVar)
+        };
+      }
+
+      function targetFn(x) {
+        return state.targetMode === 'quad' ? x * x : Math.sin(Math.PI * x);
+      }
+
+      function forwardNeuron(j, x) {
+        const z = state.w1[j] * x + state.b1[j];
+        const h = state.useRelu ? (z > 0 ? z : 0) : z;
+        return { z, h };
+      }
+
+      function predict(x) {
+        let sum = state.b2;
+        for (let j = 0; j < N; j++) {
+          sum += state.w2[j] * forwardNeuron(j, x).h;
+        }
+        return sum;
+      }
+
+      function computeMse() {
+        let s = 0;
+        for (let i = 0; i < XS.length; i++) {
+          const d = predict(XS[i]) - targetFn(XS[i]);
+          s += d * d;
+        }
+        return s / XS.length;
+      }
+
+      function stopTraining() {
+        state.training = false;
+        if (state.rafId !== null) {
+          cancelAnimationFrame(state.rafId);
+          state.rafId = null;
+        }
+        btnTrain.textContent = '自动训练';
+      }
+
+      function stepBatch(steps) {
+        const lr = 0.06;
+        for (let s = 0; s < steps; s++) {
+          const dw1 = new Array(N).fill(0);
+          const db1 = new Array(N).fill(0);
+          const dw2 = new Array(N).fill(0);
+          let db2 = 0;
+
+          for (let i = 0; i < XS.length; i++) {
+            const x = XS[i];
+            const zs = new Array(N);
+            const hs = new Array(N);
+            let yPred = state.b2;
+            for (let j = 0; j < N; j++) {
+              const res = forwardNeuron(j, x);
+              zs[j] = res.z;
+              hs[j] = res.h;
+              yPred += state.w2[j] * res.h;
+            }
+            const err = yPred - targetFn(x);
+            db2 += err;
+            for (let j = 0; j < N; j++) {
+              dw2[j] += err * hs[j];
+              const gate = (!state.useRelu || zs[j] > 0) ? 1 : 0;
+              const dz = err * state.w2[j] * gate;
+              dw1[j] += dz * x;
+              db1[j] += dz;
+            }
+          }
+
+          const clamp = (v) => Math.max(-4, Math.min(4, v));
+          state.b2 -= lr * clamp(db2 / XS.length);
+          for (let j = 0; j < N; j++) {
+            state.w2[j] -= lr * clamp(dw2[j] / XS.length);
+            state.w1[j] -= lr * clamp(dw1[j] / XS.length);
+            state.b1[j] -= lr * clamp(db1[j] / XS.length);
+          }
+          state.epoch += 1;
+        }
+      }
+
+      function trainLoop() {
+        if (!state.training) return;
+        stepBatch(25);
+        const mse = computeMse();
+        syncUI();
+        draw();
+        if (state.epoch >= 6000 || mse < 0.0005) {
+          stopTraining();
+          return;
+        }
+        state.rafId = requestAnimationFrame(trainLoop);
+      }
+
+      function buildTabs() {
+        neuronTabs.innerHTML = '';
+        for (let j = 0; j < N; j++) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'tab-btn';
+          const dot = document.createElement('span');
+          dot.className = 'tab-dot';
+          dot.style.backgroundColor = `var(${chartVars[j]})`;
+          const label = document.createElement('span');
+          label.textContent = `员工${j}`;
+          btn.appendChild(dot);
+          btn.appendChild(label);
+          btn.addEventListener('click', () => {
+            state.selected = j;
+            syncUI();
+            draw();
+          });
+          neuronTabs.appendChild(btn);
+        }
+      }
+
+      function fmtSigned(v) {
+        return (v >= 0 ? '+ ' : '- ') + Math.abs(v).toFixed(2);
+      }
+
+      function syncUI() {
+        btnTargetQuad.className = state.targetMode === 'quad' ? 'primary' : '';
+        btnTargetSin.className = state.targetMode === 'sin' ? 'primary' : '';
+
+        if (state.useRelu) {
+          btnRelu.textContent = 'ReLU: 开';
+          btnRelu.className = '';
+        } else {
+          btnRelu.textContent = 'ReLU: 关 (变直线)';
+          btnRelu.className = 'accent';
+        }
+
+        statEpoch.textContent = String(state.epoch);
+        statMse.textContent = computeMse().toFixed(4);
+        sliderB2.value = String(state.b2);
+        valB2.textContent = state.b2.toFixed(2);
+
+        const tabs = neuronTabs.children;
+        for (let j = 0; j < N; j++) {
+          const btn = tabs[j];
+          const isSel = j === state.selected;
+          const isZero = Math.abs(state.w2[j]) < 1e-3;
+          btn.className = 'tab-btn' + (isSel ? ' selected' : '') + (isZero && !isSel ? ' dimmed' : '');
+        }
+
+        const j = state.selected;
+        const w1 = state.w1[j];
+        const b1 = state.b1[j];
+        const w2 = state.w2[j];
+
+        sliderW1.value = String(w1);
+        sliderB1.value = String(b1);
+        sliderW2.value = String(w2);
+        valW1.textContent = w1.toFixed(2);
+        valB1.textContent = b1.toFixed(2);
+        valW2.textContent = w2.toFixed(2);
+
+        formulaLine1.textContent = `z = ${w1.toFixed(2)}·x ${fmtSigned(b1)}`;
+        if (!state.useRelu) {
+          formulaLine2.textContent = 'ReLU已关: 直线全段放行';
+        } else if (Math.abs(w1) < 1e-3) {
+          formulaLine2.textContent = b1 > 0 ? 'w1=0 无拐点 (常开)' : 'w1=0 无拐点 (常关)';
+        } else {
+          const hinge = -b1 / w1;
+          const dir = w1 > 0 ? `x > ${hinge.toFixed(2)} 导通` : `x < ${hinge.toFixed(2)} 导通`;
+          formulaLine2.textContent = `拐点 x=${hinge.toFixed(2)} (${dir})`;
+        }
+
+        chkShowAll.checked = state.showAllRamps;
+      }
+
+      function toCanvasX(x, w) {
+        return ((x - X_MIN) / (X_MAX - X_MIN)) * w;
+      }
+
+      function toCanvasY(y, h) {
+        return h - ((y - Y_MIN) / (Y_MAX - Y_MIN)) * h;
+      }
+
+      function draw() {
+        const rect = canvasWrap.getBoundingClientRect();
+        const w = Math.max(100, rect.width);
+        const h = Math.max(100, rect.height);
+        const dpr = window.devicePixelRatio || 1;
+        if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+          canvas.width = Math.round(w * dpr);
+          canvas.height = Math.round(h * dpr);
+        }
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, w, h);
+
+        const pal = getPalette();
+
+        ctx.save();
+        ctx.strokeStyle = pal.cardBorder;
+        ctx.globalAlpha = 0.65;
+        ctx.lineWidth = 1;
+        for (let gx = -1.0; gx <= 1.001; gx += 0.5) {
+          const px = toCanvasX(gx, w);
+          ctx.beginPath();
+          ctx.moveTo(px, 0);
+          ctx.lineTo(px, h);
+          ctx.stroke();
+        }
+        for (let gy = -1.0; gy <= 1.001; gy += 0.5) {
+          const py = toCanvasY(gy, h);
+          ctx.beginPath();
+          ctx.moveTo(0, py);
+          ctx.lineTo(w, py);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        const ox = toCanvasX(0, w);
+        const oy = toCanvasY(0, h);
+        ctx.save();
+        ctx.strokeStyle = pal.muted;
+        ctx.globalAlpha = 0.7;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(0, oy);
+        ctx.lineTo(w, oy);
+        ctx.moveTo(ox, 0);
+        ctx.lineTo(ox, h);
+        ctx.stroke();
+
+        ctx.fillStyle = pal.muted;
+        ctx.globalAlpha = 0.9;
+        ctx.font = '11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+        ctx.fillText('x', w - 12, oy - 5);
+        ctx.fillText('y', ox + 5, 12);
+        ctx.fillText('-1', toCanvasX(-1, w) - 6, oy + 12);
+        ctx.fillText('1', toCanvasX(1, w) - 3, oy + 12);
+        ctx.fillText('0', ox + 4, oy + 12);
+        ctx.fillText('1', ox + 4, toCanvasY(1, h) + 4);
+        ctx.fillText('-1', ox + 4, toCanvasY(-1, h) + 4);
+        ctx.restore();
+
+        const SAMPLES = 200;
+
+        ctx.save();
+        ctx.strokeStyle = pal.muted;
+        ctx.lineWidth = 1.8;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        for (let k = 0; k <= SAMPLES; k++) {
+          const x = X_MIN + (k / SAMPLES) * (X_MAX - X_MIN);
+          const px = toCanvasX(x, w);
+          const py = toCanvasY(targetFn(x), h);
+          if (k === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.save();
+        ctx.strokeStyle = pal.muted;
+        ctx.fillStyle = pal.card;
+        ctx.lineWidth = 1.5;
+        for (let i = 0; i < XS.length; i++) {
+          const px = toCanvasX(XS[i], w);
+          const py = toCanvasY(targetFn(XS[i]), h);
+          ctx.beginPath();
+          ctx.arc(px, py, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        for (let j = 0; j < N; j++) {
+          const isSel = j === state.selected;
+          if (!state.showAllRamps && !isSel) continue;
+          if (!isSel && Math.abs(state.w2[j]) < 1e-3) continue;
+
+          ctx.save();
+          ctx.strokeStyle = pal.charts[j];
+          ctx.globalAlpha = isSel ? 1.0 : 0.45;
+          ctx.lineWidth = isSel ? 2.4 : 1.3;
+          ctx.beginPath();
+          for (let k = 0; k <= SAMPLES; k++) {
+            const x = X_MIN + (k / SAMPLES) * (X_MAX - X_MIN);
+            const y = state.w2[j] * forwardNeuron(j, x).h;
+            const px = toCanvasX(x, w);
+            const py = toCanvasY(y, h);
+            if (k === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        if (state.useRelu) {
+          for (let j = 0; j < N; j++) {
+            const isSel = j === state.selected;
+            if (!state.showAllRamps && !isSel) continue;
+            if (!isSel && Math.abs(state.w2[j]) < 1e-3) continue;
+            if (Math.abs(state.w1[j]) < 1e-3) continue;
+            const hinge = -state.b1[j] / state.w1[j];
+            if (hinge < X_MIN || hinge > X_MAX) continue;
+
+            const hx = toCanvasX(hinge, w);
+            ctx.save();
+            ctx.fillStyle = pal.charts[j];
+            ctx.strokeStyle = pal.card;
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.arc(hx, oy, isSel ? 5.2 : 3.4, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            if (isSel) {
+              const label = `拐点 ${hinge.toFixed(2)}`;
+              ctx.font = '11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+              const tw = ctx.measureText(label).width;
+              const padX = 5;
+              const boxW = tw + padX * 2;
+              const boxH = 17;
+              let bx = hx - boxW / 2;
+              bx = Math.max(4, Math.min(w - boxW - 4, bx));
+              const by = oy - 25 > 4 ? oy - 25 : oy + 10;
+
+              ctx.fillStyle = pal.card;
+              ctx.globalAlpha = 0.92;
+              ctx.beginPath();
+              if (ctx.roundRect) {
+                ctx.roundRect(bx, by, boxW, boxH, 3);
+              } else {
+                ctx.rect(bx, by, boxW, boxH);
+              }
+              ctx.fill();
+              ctx.globalAlpha = 1;
+              ctx.strokeStyle = pal.charts[j];
+              ctx.lineWidth = 1;
+              ctx.stroke();
+
+              ctx.fillStyle = pal.fg;
+              ctx.fillText(label, bx + padX, by + 12);
+            }
+            ctx.restore();
+          }
+        }
+
+        ctx.save();
+        ctx.strokeStyle = pal.primary;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        for (let k = 0; k <= SAMPLES; k++) {
+          const x = X_MIN + (k / SAMPLES) * (X_MAX - X_MIN);
+          const px = toCanvasX(x, w);
+          const py = toCanvasY(predict(x), h);
+          if (k === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      btnTargetQuad.addEventListener('click', () => {
+        stopTraining();
+        state.targetMode = 'quad';
+        state.epoch = 0;
+        syncUI();
+        draw();
+      });
+
+      btnTargetSin.addEventListener('click', () => {
+        stopTraining();
+        state.targetMode = 'sin';
+        state.epoch = 0;
+        syncUI();
+        draw();
+      });
+
+      btnRelu.addEventListener('click', () => {
+        state.useRelu = !state.useRelu;
+        syncUI();
+        draw();
+      });
+
+      btnPresetV.addEventListener('click', () => {
+        stopTraining();
+        state.targetMode = 'quad';
+        state.useRelu = true;
+        state.epoch = 0;
+        state.w1 = [1.0, -1.0, 0.6, -0.6, 0.9, -0.9];
+        state.b1 = [0.0, 0.0, -0.3, -0.3, -0.5, -0.5];
+        state.w2 = [1.0, 1.0, 0.0, 0.0, 0.0, 0.0];
+        state.b2 = 0.0;
+        syncUI();
+        draw();
+      });
+
+      btnPresetU.addEventListener('click', () => {
+        stopTraining();
+        state.targetMode = 'quad';
+        state.useRelu = true;
+        state.epoch = 0;
+        state.w1 = [1.0, -1.0, 1.0, -1.0, 0.8, -0.8];
+        state.b1 = [0.0, 0.0, -0.5, -0.5, -0.7, -0.7];
+        state.w2 = [0.5, 0.5, 1.0, 1.0, 0.0, 0.0];
+        state.b2 = 0.0;
+        syncUI();
+        draw();
+      });
+
+      btnReset.addEventListener('click', () => {
+        stopTraining();
+        state.epoch = 0;
+        state.w1 = [-0.9, -0.6, -0.3, 0.3, 0.6, 0.9];
+        state.b1 = [-0.35, -0.1, 0.2, 0.2, -0.1, -0.35];
+        state.w2 = [0.4, -0.3, 0.5, -0.4, 0.3, 0.5];
+        state.b2 = 0.1;
+        syncUI();
+        draw();
+      });
+
+      btnTrain.addEventListener('click', () => {
+        if (state.training) {
+          stopTraining();
+        } else {
+          if (state.epoch >= 6000) state.epoch = 0;
+          state.training = true;
+          btnTrain.textContent = '暂停训练';
+          state.rafId = requestAnimationFrame(trainLoop);
+        }
+      });
+
+      sliderB2.addEventListener('input', (e) => {
+        state.b2 = parseFloat(e.target.value);
+        syncUI();
+        draw();
+      });
+
+      sliderW1.addEventListener('input', (e) => {
+        state.w1[state.selected] = parseFloat(e.target.value);
+        syncUI();
+        draw();
+      });
+
+      sliderB1.addEventListener('input', (e) => {
+        state.b1[state.selected] = parseFloat(e.target.value);
+        syncUI();
+        draw();
+      });
+
+      sliderW2.addEventListener('input', (e) => {
+        state.w2[state.selected] = parseFloat(e.target.value);
+        syncUI();
+        draw();
+      });
+
+      chkShowAll.addEventListener('change', (e) => {
+        state.showAllRamps = e.target.checked;
+        draw();
+      });
+
+      if (window.matchMedia) {
+        const mq = window.matchMedia('(prefers-color-scheme: dark)');
+        if (mq.addEventListener) mq.addEventListener('change', draw);
+      }
+      if (typeof ResizeObserver !== 'undefined') {
+        new ResizeObserver(draw).observe(canvasWrap);
+      }
+
+      buildTabs();
+      syncUI();
+      draw();
+    })();
+  </script>
+</body>
+</html>
