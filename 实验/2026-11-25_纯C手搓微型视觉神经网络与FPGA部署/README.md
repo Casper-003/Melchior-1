@@ -10,6 +10,7 @@
 
 - **[跨设备交接文档（HANDOFF.md）](Docs/HANDOFF.md)** — 包含完整项目目标、硬件资源账、已打通原理清单、编译/防乱码配置以及当前精确代码断点。
 - **[第 1 关复盘笔记（lesson1.md）](Docs/lesson1.md)** — 单神经元梯度下降与学习率、归一化等核心推导总结。
+- **[第 2 关复盘笔记（lesson2.md）](Docs/lesson2.md)** — 两层 ReLU 网络正反向传播、更新顺序、Dead ReLU 与内插/外推泛化总结。
 - **[2 层 ReLU 交互可视化实验板（离线 HTML）](Docs/relu_piecewise_visualizer.html)** — 下载或本地打开即可在浏览器离线运行，直观拖动 6 个神经元的 `w1 / b1 / w2 / b2` 与实时自动训练。
 
 ## 当前实验进度
@@ -18,8 +19,8 @@
 | :--- | :--- | :--- | :--- |
 | `00test` | 归档参考 | 早期纯 Python 演示脚本与参考模型 | [00test 目录](Files/tiny_ai_lab/00test/) |
 | `01test` | **已完成** | 纯 C 单神经元拟合 `y = 1.8x + 32`（20000 轮精准收敛） | [tinymod.c](Files/tiny_ai_lab/01test/tinymod.c) |
-| `02test` | **进行中** | 纯 C 两层 6 神经元 ReLU 网络拟合 `y = x²`（前向已通，待补全最后几行反向传播） | [curve.c](Files/tiny_ai_lab/02test/curve.c) |
-| `03test` | 规划中 | 纯 C 手写数字识别（`8×8` MLP → `28×28` 极简 3 层 CNN） | — |
+| `02test` | **已完成** | 纯 C 两层 6 神经元 ReLU 网络拟合 `y = x²`（20000 轮对称收敛，`MSE ≈ 0.000578`，已整理 [lesson2.md](Docs/lesson2.md)） | [curve.c](Files/tiny_ai_lab/02test/curve.c) |
+| `03test` | **下一阶段** | 纯 C 手写数字识别（`8×8` MLP → `28×28` 极简 3 层 CNN） | — |
 | `04-05` | 规划中 | INT8 / INT4 / 三值化定点量化、剪枝与 `C8051F020 + EP2C8` 上板部署 | — |
 
 ## 编译运行（跨平台）

@@ -25,13 +25,17 @@ int main()
                 y_pred[i] += w2[j] * h[j];
             }
             double err = y_pred[i] - y[i];
-            b2 -= err * lr ;
-            for(int j = 0; j < 6; j++)
+            b2 -= err * lr ;//以固定步长修正总体的截距
+            for(int j = 0; j < 6; j++)//修正循环，必须要在err计算好之后
             {
-                b1[j] -= err * lr;
+                if(h[j] > 0)
+                {
+                    b1[j] -= err * lr * w2[j];//以固定步长对每条直线的截距进行修正（这里不需要乘以每条直线对应的权重吗？）
+                    w1[j] -= err * w2[j] * lr * x[i];
+                    w2[j] -= err * h[j] * lr;
+                }
             }
-
-            if(epoch%2000 == 0)
+            if(epoch%2000 == 0 || epoch == 19999)
             {
                 printf("x = %.4f，y = %.4f，本次y_pred = %.4f\n",x[i],y[i],y_pred[i]);
             }
