@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<!--
+  声明：本文件由 AI 助手辅助制作，仅作为第 3 关（tinynerv.c）的离线图像转 8x8 点阵测试辅助工具，
+  并非实验作者本人手写代码。神经网络核心算法代码位于 Files/tiny_ai_lab/03test/tinynerv.c。
+-->
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>8×8 手写数字点阵转换器（测试辅助工具）</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --fg: #0f172a;
+      --muted: #64748b;
+      --border: #cbd5e1;
+      --card-border: #e2e8f0;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-fg: #ffffff;
+      --secondary: #f1f5f9;
+      --secondary-fg: #0f172a;
+      --warn-bg: #fef3c7;
+      --warn-border: #f59e0b;
+      --warn-fg: #92400e;
+      --code-bg: #0f172a;
+      --code-fg: #e2e8f0;
+      --cell-off: #e2e8f0;
+      --cell-on: #0f172a;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0b1120;
+        --card: #111827;
+        --fg: #e5e7eb;
+        --muted: #9ca3af;
+        --border: #374151;
+        --card-border: #1f2937;
+        --primary: #3b82f6;
+        --primary-hover: #2563eb;
+        --primary-fg: #ffffff;
+        --secondary: #1f2937;
+        --secondary-fg: #e5e7eb;
+        --warn-bg: #451a03;
+        --warn-border: #d97706;
+        --warn-fg: #fde68a;
+        --code-bg: #030712;
+        --code-fg: #e5e7eb;
+        --cell-off: #1f2937;
+        --cell-on: #f8fafc;
+      }
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 20px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 1020px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .header h1 {
+      margin: 0;
+      font-size: 1.4rem;
+    }
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      background: var(--warn-bg);
+      color: var(--warn-fg);
+      border: 1px solid var(--warn-border);
+    }
+
+    .notice {
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      color: var(--warn-fg);
+      font-size: 0.88rem;
+    }
+
+    .grid-layout {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 820px) {
+      .grid-layout { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .card h2 {
+      margin: 0;
+      font-size: 1.05rem;
+    }
+    .muted {
+      color: var(--muted);
+      font-size: 0.85rem;
+      margin: 0;
+    }
+
+    .dropzone {
+      border: 2px dashed var(--border);
+      border-radius: 10px;
+      padding: 18px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--primary);
+      background: rgba(37, 99, 235, 0.06);
+    }
+    .dropzone input { display: none; }
+
+    .controls {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+    label.check {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+    .slider-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.88rem;
+    }
+    .slider-wrap input[type="range"] { flex: 1; }
+
+    .preview-strip {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .preview-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    canvas.thumb {
+      width: 96px;
+      height: 96px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #000;
+      image-rendering: pixelated;
+    }
+
+    .pixel-board {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 4px;
+      width: 100%;
+      max-width: 320px;
+      aspect-ratio: 1 / 1;
+      margin: 0 auto;
+      user-select: none;
+      touch-action: none;
+    }
+    .pixel-cell {
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background: var(--cell-off);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.7rem;
+      color: var(--muted);
+      transition: transform 0.05s;
+    }
+    .pixel-cell:active { transform: scale(0.94); }
+
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    button {
+      padding: 7px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--secondary);
+      color: var(--secondary-fg);
+      font-size: 0.85rem;
+      cursor: pointer;
+      font-weight: 500;
+    }
+    button:hover { filter: brightness(0.95); }
+    button.primary {
+      background: var(--primary);
+      color: var(--primary-fg);
+      border-color: var(--primary);
+    }
+    button.primary:hover { background: var(--primary-hover); }
+
+    pre.code-out {
+      margin: 0;
+      padding: 14px;
+      border-radius: 10px;
+      background: var(--code-bg);
+      color: var(--code-fg);
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 0.88rem;
+      overflow-x: auto;
+      line-height: 1.55;
+    }
+
+    .out-split {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr;
+      gap: 14px;
+    }
+    @media (max-width: 720px) {
+      .out-split { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>8×8 手写数字点阵转换器</h1>
+      <span class="badge">辅助测试工具 · 非本人手写</span>
+    </div>
+
+    <div class="notice">
+      <strong>来源声明：</strong>本页面由 AI 助手辅助制作，仅作为第 3 关实验的离线图像预处理小工具（用于把手机照片或鼠标手绘数字快速转成 <code>8×8</code> C 语言数组喂给 <code>tinynerv.c</code> 测试），<strong>并非实验作者本人手写代码</strong>。
+    </div>
+
+    <div class="grid-layout">
+      <!-- 左侧：拍照/图片导入 -->
+      <div class="card">
+        <h2>方式 1：导入手写照片（支持拖拽 / 粘贴截图）</h2>
+        <p class="muted">白纸黑字尽量写粗一点、光线均匀；导入后可拖动阈值滑块实时调清晰度。</p>
+
+        <div class="dropzone" id="dropzone">
+          <div>点击选择图片、把照片拖到这里，或直接按 <strong>Ctrl + V</strong> 粘贴图片</div>
+          <input type="file" id="fileInput" accept="image/*" />
+        </div>
+
+        <div class="controls">
+          <div class="row">
+            <label class="check">
+              <input type="checkbox" id="invertChk" checked />
+              白底黑字自动反色（笔画=1，背景=0）
+            </label>
+            <label class="check">
+              <input type="checkbox" id="cropChk" checked />
+              自动裁边居中
+            </label>
+          </div>
+
+          <div class="slider-wrap">
+            <span>二值阈值：</span>
+            <input type="range" id="threshSlider" min="10" max="245" value="110" />
+            <strong id="threshVal">110</strong>
+          </div>
+
+          <div class="row">
+            <label class="check">
+              <input type="radio" name="valMode" value="binary" checked />
+              二值输出（<code>0</code> / <code>1</code>，匹配当前 <code>tinynerv.c</code>）
+            </label>
+            <label class="check">
+              <input type="radio" name="valMode" value="gray" />
+              灰度输出（<code>0.00 ~ 1.00</code>）
+            </label>
+          </div>
+        </div>
+
+        <div class="preview-strip">
+          <div class="preview-box">
+            <canvas id="origCanvas" class="thumb" width="96" height="96"></canvas>
+            <span>原图 / 裁边预览</span>
+          </div>
+          <div class="preview-box">
+            <canvas id="miniCanvas" class="thumb" width="8" height="8"></canvas>
+            <span>8×8 压缩预览</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右侧：8×8 交互画板 -->
+      <div class="card">
+        <h2>方式 2：8×8 点阵手绘与像素微调</h2>
+        <p class="muted">左键拖动涂白（<code>1</code>），右键拖动擦除（<code>0</code>）；导入照片后也可直接点格子修噪点。</p>
+
+        <div class="pixel-board" id="pixelBoard"></div>
+
+        <div class="btn-group">
+          <button id="btnClear">清空</button>
+          <button id="btnShiftLeft">← 左移1格</button>
+          <button id="btnShiftRight">右移1格 →</button>
+          <button id="btnShiftUp">↑ 上移</button>
+          <button id="btnShiftDown">↓ 下移</button>
+          <button id="btnNoise">随机加2个噪点</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 底部：C 代码输出 -->
+    <div class="card">
+      <div class="row" style="justify-content: space-between;">
+        <h2>生成的 C 语言 8×8 测试数组</h2>
+        <div class="row">
+          <label class="check">
+            <input type="checkbox" id="wrapDeclChk" checked />
+            包含 <code>double test_img[64] = ...;</code> 声明
+          </label>
+          <button class="primary" id="btnCopy">一键复制 C 代码</button>
+        </div>
+      </div>
+
+      <div class="out-split">
+        <pre class="code-out" id="codeOut"></pre>
+        <pre class="code-out" id="asciiOut"></pre>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const grid = new Array(64).fill(0);
+    let loadedImage = null;
+    let isDrawing = false;
+    let drawValue = 1;
+
+    const pixelBoard = document.getElementById('pixelBoard');
+    const codeOut = document.getElementById('codeOut');
+    const asciiOut = document.getElementById('asciiOut');
+    const origCanvas = document.getElementById('origCanvas');
+    const miniCanvas = document.getElementById('miniCanvas');
+    const origCtx = origCanvas.getContext('2d');
+    const miniCtx = miniCanvas.getContext('2d');
+    const dropzone = document.getElementById('dropzone');
+    const fileInput = document.getElementById('fileInput');
+    const invertChk = document.getElementById('invertChk');
+    const cropChk = document.getElementById('cropChk');
+    const threshSlider = document.getElementById('threshSlider');
+    const threshVal = document.getElementById('threshVal');
+    const wrapDeclChk = document.getElementById('wrapDeclChk');
+    const btnCopy = document.getElementById('btnCopy');
+
+    function getValMode() {
+      return document.querySelector('input[name="valMode"]:checked').value;
+    }
+
+    // 初始化 8x8 交互格
+    const cells = [];
+    for (let i = 0; i < 64; i++) {
+      const cell = document.createElement('div');
+      cell.className = 'pixel-cell';
+      cell.dataset.idx = i;
+      cell.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        isDrawing = true;
+        if (e.button === 2) {
+          drawValue = 0;
+        } else {
+          drawValue = grid[i] > 0.5 ? 0 : 1;
+        }
+        grid[i] = drawValue;
+        renderAll();
+      });
+      cell.addEventListener('pointerenter', () => {
+        if (!isDrawing) return;
+        grid[i] = drawValue;
+        renderAll();
+      });
+      cell.addEventListener('contextmenu', (e) => e.preventDefault());
+      pixelBoard.appendChild(cell);
+      cells.push(cell);
+    }
+    window.addEventListener('pointerup', () => { isDrawing = false; });
+
+    function renderAll() {
+      const mode = getValMode();
+      // 更新画板和 8x8 缩略图
+      const imgData = miniCtx.createImageData(8, 8);
+      for (let i = 0; i < 64; i++) {
+        const v = grid[i];
+        const shade = Math.round(v * 255);
+        imgData.data[i * 4] = shade;
+        imgData.data[i * 4 + 1] = shade;
+        imgData.data[i * 4 + 2] = shade;
+        imgData.data[i * 4 + 3] = 255;
+
+        const cell = cells[i];
+        if (mode === 'binary') {
+          cell.style.background = v >= 0.5 ? 'var(--cell-on)' : 'var(--cell-off)';
+          cell.textContent = v >= 0.5 ? '1' : '';
+          cell.style.color = v >= 0.5 ? 'var(--bg)' : 'var(--muted)';
+        } else {
+          const lum = Math.round((1 - v) * 235);
+          cell.style.background = `rgb(${lum}, ${lum}, ${lum})`;
+          cell.textContent = v > 0.05 ? v.toFixed(1) : '';
+          cell.style.color = v > 0.5 ? '#ffffff' : '#111827';
+        }
+      }
+      miniCtx.putImageData(imgData, 0, 0);
+
+      // 生成 C 数组
+      const rows = [];
+      for (let r = 0; r < 8; r++) {
+        const rowVals = [];
+        for (let c = 0; c < 8; c++) {
+          const v = grid[r * 8 + c];
+          rowVals.push(mode === 'binary' ? (v >= 0.5 ? '1' : '0') : v.toFixed(2));
+        }
+        rows.push('    ' + rowVals.join(','));
+      }
+      const body = rows.join(',\n');
+      codeOut.textContent = wrapDeclChk.checked
+        ? `double test_img[64] = {\n${body}\n};`
+        : `{\n${body}\n}`;
+
+      // 生成字符画
+      const asciiRows = ['// 8x8 字符画预览（# = 笔画，. = 背景）'];
+      for (let r = 0; r < 8; r++) {
+        let line = '';
+        for (let c = 0; c < 8; c++) {
+          line += (grid[r * 8 + c] >= 0.5 ? '# ' : '. ');
+        }
+        asciiRows.push(line.trimEnd());
+      }
+      asciiOut.textContent = asciiRows.join('\n');
+    }
+
+    // 处理上传的图片 -> 灰度 -> 可选自动裁边居中 -> 8x8 面积平均下采样
+    function processImage() {
+      if (!loadedImage) return;
+      const workSize = 128;
+      const tmp = document.createElement('canvas');
+      tmp.width = workSize;
+      tmp.height = workSize;
+      const tctx = tmp.getContext('2d');
+
+      // 先将原图等比塞进 128x128，背景按“白底黑字”填白或黑
+      const invert = invertChk.checked;
+      tctx.fillStyle = invert ? '#ffffff' : '#000000';
+      tctx.fillRect(0, 0, workSize, workSize);
+
+      const scale = Math.min(workSize / loadedImage.width, workSize / loadedImage.height);
+      const dw = loadedImage.width * scale;
+      const dh = loadedImage.height * scale;
+      tctx.drawImage(loadedImage, (workSize - dw) / 2, (workSize - dh) / 2, dw, dh);
+
+      const raw = tctx.getImageData(0, 0, workSize, workSize).data;
+      const intensity = new Float32Array(workSize * workSize);
+      const thresh = Number(threshSlider.value);
+
+      for (let i = 0; i < workSize * workSize; i++) {
+        const lum = 0.299 * raw[i * 4] + 0.587 * raw[i * 4 + 1] + 0.114 * raw[i * 4 + 2];
+        // 统一转为“笔画越重值越大 (0~255)”
+        intensity[i] = invert ? (255 - lum) : lum;
+      }
+
+      // 寻找笔画包围盒（自动裁边居中）
+      let minX = workSize, minY = workSize, maxX = -1, maxY = -1;
+      if (cropChk.checked) {
+        const fgGate = Math.max(30, thresh * 0.65);
+        for (let y = 0; y < workSize; y++) {
+          for (let x = 0; x < workSize; x++) {
+            if (intensity[y * workSize + x] >= fgGate) {
+              if (x < minX) minX = x;
+              if (x > maxX) maxX = x;
+              if (y < minY) minY = y;
+              if (y > maxY) maxY = y;
+            }
+          }
+        }
+      }
+
+      // 构建裁剪后的正方形区域（带适度留白，贴合 tinynerv.c 8x8 居中风格）
+      const cropCanvas = document.createElement('canvas');
+      cropCanvas.width = 96;
+      cropCanvas.height = 96;
+      const cctx = cropCanvas.getContext('2d');
+      cctx.fillStyle = '#000000';
+      cctx.fillRect(0, 0, 96, 96);
+
+      // 把 intensity 画回一张灰度图方便裁切缩放
+      const grayCanvas = document.createElement('canvas');
+      grayCanvas.width = workSize;
+      grayCanvas.height = workSize;
+      const gctx = grayCanvas.getContext('2d');
+      const gImg = gctx.createImageData(workSize, workSize);
+      for (let i = 0; i < workSize * workSize; i++) {
+        const v = Math.max(0, Math.min(255, Math.round(intensity[i])));
+        gImg.data[i * 4] = v;
+        gImg.data[i * 4 + 1] = v;
+        gImg.data[i * 4 + 2] = v;
+        gImg.data[i * 4 + 3] = 255;
+      }
+      gctx.putImageData(gImg, 0, 0);
+
+      if (cropChk.checked && maxX >= minX && maxY >= minY) {
+        const bw = maxX - minX + 1;
+        const bh = maxY - minY + 1;
+        const inner = 78; // 留出约 9px 边距（对应 8x8 里约 0.75~1 格边距）
+        const s = inner / Math.max(bw, bh);
+        const tw = bw * s;
+        const th = bh * s;
+        cctx.drawImage(grayCanvas, minX, minY, bw, bh, (96 - tw) / 2, (96 - th) / 2, tw, th);
+      } else {
+        cctx.drawImage(grayCanvas, 0, 0, 96, 96);
+      }
+
+      // 显示处理后预览图
+      origCtx.clearRect(0, 0, 96, 96);
+      origCtx.drawImage(cropCanvas, 0, 0);
+
+      // 96x96 -> 8x8 区域均值下采样（每格 12x12）
+      const cData = cctx.getImageData(0, 0, 96, 96).data;
+      const mode = getValMode();
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          let sum = 0;
+          for (let dy = 0; dy < 12; dy++) {
+            for (let dx = 0; dx < 12; dx++) {
+              const py = r * 12 + dy;
+              const px = c * 12 + dx;
+              sum += cData[(py * 96 + px) * 4];
+            }
+          }
+          const avg = sum / 144;
+          if (mode === 'binary') {
+            grid[r * 8 + c] = avg >= thresh ? 1 : 0;
+          } else {
+            grid[r * 8 + c] = Math.round((avg / 255) * 100) / 100;
+          }
+        }
+      }
+      renderAll();
+    }
+
+    function loadFile(file) {
+      if (!file || !file.type.startsWith('image/')) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          loadedImage = img;
+          processImage();
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // 交互绑定
+    dropzone.addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', (e) => loadFile(e.target.files[0]));
+    dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('dragover'); });
+    dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+    dropzone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropzone.classList.remove('dragover');
+      loadFile(e.dataTransfer.files[0]);
+    });
+    window.addEventListener('paste', (e) => {
+      const items = e.clipboardData?.items || [];
+      for (const item of items) {
+        if (item.type.startsWith('image/')) {
+          loadFile(item.getAsFile());
+          break;
+        }
+      }
+    });
+
+    invertChk.addEventListener('change', processImage);
+    cropChk.addEventListener('change', processImage);
+    threshSlider.addEventListener('input', () => {
+      threshVal.textContent = threshSlider.value;
+      processImage();
+    });
+    document.querySelectorAll('input[name="valMode"]').forEach(r =>
+      r.addEventListener('change', () => { if (loadedImage) processImage(); else renderAll(); })
+    );
+    wrapDeclChk.addEventListener('change', renderAll);
+
+    // 平移与噪点实验按钮
+    function shiftGrid(dr, dc) {
+      const next = new Array(64).fill(0);
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const nr = r + dr;
+          const nc = c + dc;
+          if (nr >= 0 && nr < 8 && nc >= 0 && nc < 8) {
+            next[nr * 8 + nc] = grid[r * 8 + c];
+          }
+        }
+      }
+      for (let i = 0; i < 64; i++) grid[i] = next[i];
+      renderAll();
+    }
+
+    document.getElementById('btnClear').addEventListener('click', () => {
+      grid.fill(0);
+      renderAll();
+    });
+    document.getElementById('btnShiftLeft').addEventListener('click', () => shiftGrid(0, -1));
+    document.getElementById('btnShiftRight').addEventListener('click', () => shiftGrid(0, 1));
+    document.getElementById('btnShiftUp').addEventListener('click', () => shiftGrid(-1, 0));
+    document.getElementById('btnShiftDown').addEventListener('click', () => shiftGrid(1, 0));
+    document.getElementById('btnNoise').addEventListener('click', () => {
+      for (let k = 0; k < 2; k++) {
+        const idx = Math.floor(Math.random() * 64);
+        grid[idx] = grid[idx] >= 0.5 ? 0 : 1;
+      }
+      renderAll();
+    });
+
+    btnCopy.addEventListener('click', async () => {
+      const text = codeOut.textContent;
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      }
+      const old = btnCopy.textContent;
+      btnCopy.textContent = '已复制！';
+      setTimeout(() => { btnCopy.textContent = old; }, 1200);
+    });
+
+    // 初始画板渲染
+    renderAll();
+  </script>
+</body>
+</html>

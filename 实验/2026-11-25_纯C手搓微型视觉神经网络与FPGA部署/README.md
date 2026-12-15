@@ -12,6 +12,7 @@
 - **[第 1 关复盘笔记（lesson1.md）](Docs/lesson1.md)** — 单神经元梯度下降与学习率、归一化等核心推导总结。
 - **[第 2 关复盘笔记（lesson2.md）](Docs/lesson2.md)** — 两层 ReLU 网络正反向传播、更新顺序、Dead ReLU 与内插/外推泛化总结。
 - **[2 层 ReLU 交互可视化实验板（离线 HTML）](Docs/relu_piecewise_visualizer.html)** — 下载或本地打开即可在浏览器离线运行，直观拖动 6 个神经元的 `w1 / b1 / w2 / b2` 与实时自动训练。
+- **[8×8 手写数字点阵转换器（离线 HTML，辅助工具）](Docs/digit_8x8_converter.html)** — 上传照片、粘贴截图或鼠标手绘，一键转为 `8×8` C 语言测试数组（**注：此为 AI 助手辅助制作的测试小工具，并非本人手写代码**）。
 
 ## 当前实验进度
 
@@ -20,7 +21,7 @@
 | `00test` | 归档参考 | 早期纯 Python 演示脚本与参考模型 | [00test 目录](Files/tiny_ai_lab/00test/) |
 | `01test` | **已完成** | 纯 C 单神经元拟合 `y = 1.8x + 32`（20000 轮精准收敛） | [tinymod.c](Files/tiny_ai_lab/01test/tinymod.c) |
 | `02test` | **已完成** | 纯 C 两层 6 神经元 ReLU 网络拟合 `y = x²`（20000 轮对称收敛，`MSE ≈ 0.000578`，已整理 [lesson2.md](Docs/lesson2.md)） | [curve.c](Files/tiny_ai_lab/02test/curve.c) |
-| `03test` | **下一阶段** | 纯 C 手写数字识别（`8×8` MLP → `28×28` 极简 3 层 CNN） | — |
+| `03test` | **前半段已完成** | 纯 C `8×8` 多分类 MLP（UCI 真手写测试集 **`95.38%`**，1,210 参数）；下一步进阶 `28×28` 极简 3 层 CNN | [tinynerv.c](Files/tiny_ai_lab/03test/tinynerv.c) ｜ [tinynerv_real.c](Files/tiny_ai_lab/03test/tinynerv_real.c) |
 | `04-05` | 规划中 | INT8 / INT4 / 三值化定点量化、剪枝与 `C8051F020 + EP2C8` 上板部署 | — |
 
 ## 编译运行（跨平台）
