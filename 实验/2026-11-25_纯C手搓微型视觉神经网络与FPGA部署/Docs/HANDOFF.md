@@ -130,7 +130,7 @@
 
 1. **第 3 关前半段（`8×8` 纯 C 多分类 MLP）已完成并实跑验收**：
    - **[tinynerv.c](../Files/tiny_ai_lab/03test/tinynerv.c)**：用户亲手完成全部核心前向 / Softmax / 误差回传 / 双层更新算法（助手仅按用户明确请求补全 10 张标准点阵数据、初始化、`epoch` 外框与注释），`gcc -Wall` 零警告，1000 轮收敛至 `10 / 10`（置信度 `0.9993 ~ 0.9999`）；
-   - **[tinynerv_real.c](../Files/tiny_ai_lab/03test/tinynerv_real.c)**：接入真实 UCI `8×8` 手写数据集（[optdigits.tra](../Files/tiny_ai_lab/03test/data/optdigits.tra) 3,823 张训练 + [optdigits.tes](../Files/tiny_ai_lab/03test/data/optdigits.tes) 1,797 张测试），沿用用户 `64 → 16 → 10`（1,210 参数 ≈ 1.2 KB `INT8`）核心引擎，`lr = 0.01` 训练 50 轮，**官方 1,797 张全新测试集盲测命中 `1,714 / 1,797 = 95.38%`**；
+   - **[tinynerv_real.c](../Files/tiny_ai_lab/03test/tinynerv_real.c)**：接入真实 UCI `8×8` 手写数据集（[optdigits.tra](../Files/tiny_ai_lab/03test/data/optdigits.tra) 3,823 张训练 + [optdigits.tes](../Files/tiny_ai_lab/03test/data/optdigits.tes) 1,797 张测试），沿用用户 `64 → 16 → 10`（1,210 参数 ≈ 1.2 KB `INT8`）核心引擎，`lr = 0.01` 训练 50 轮，**官方 1,797 张全新测试集盲测命中 `1,714 / 1,797 = 95.38%`**；已整理完整复盘笔记 **[lesson3.md](lesson3.md)**；
    - **真实白纸 14 字盲测对照**：10 张模板训出模型 `2/14` → UCI 真数据集（硬二值）`5/14` → UCI 真数据集（软灰度对齐分布）`8/14`，直观看清 `8×8` 低分辨率糊字、域偏移与全连接 MLP 怕形变/移位的极限；
    - **辅助测试工具**：[digit_8x8_converter.html](digit_8x8_converter.html)（注：AI 助手辅助制作，已明确标明非本人手写）。
    - **VS Code 环境备注**：已在当前电脑全局用户配置 `C:\Users\or000\AppData\Roaming\Code\User\settings.json` 及仓库 `.vscode/c_cpp_properties.json` 配好 WinLibs GCC 16.2.0 头文件路径，单开 `.c` 文件也不再误报 `#include` 红线。
